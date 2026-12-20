@@ -6,8 +6,8 @@ qqmusic-mac-match: macOS QQ 音乐本地音频匹配工具
 macOS 版 QQ 音乐内置的「匹配歌曲」仅支持自动联网识别，无法像 Windows 版那样手动指定
 要关联的目标歌曲（对已下架/无音源歌曲经常匹配失败）。
 但在播放与灰歌状态判断时，客户端仍会优先读取沙盒内 `qqmusic.sqlite` 的 `SONGS.file`
-字段；将用户自备的本地普通音频（.mp3/.flac/.m4a/.wav）复制到沙盒 `iMusic/` 目录并
-更新数据库记录后，歌单中的目标歌曲即可直接关联该本地音频播放。
+字段；将用户自备的本地普通音频（.mp3/.flac/.m4a/.wav）复制到沙盒内独立目录 `LocalMatched/`
+并更新数据库记录后，歌单中的目标歌曲即可直接关联该本地音频播放，且不会被 `iMusic/` 缓存清理误删。
 """
 
 import argparse
@@ -140,16 +140,17 @@ def do_match(
     quit_qqmusic()
     backup_db()
 
-    subdir = f"{sid & 0xFF:02X}"
-    rel_path = f"/iMusic/{subdir}/{sid}-{stype}{ext}"
+    rel_path = f"/LocalMatched/{sid}-{stype}{ext}"
     dst = BASE_DIR / rel_path.lstrip("/")
     dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(src, dst)
+    shutil.copyfile(src, dst)
     os.chmod(dst, 0o644)
     fsize = dst.stat().st_size
 
-    # 若之前关联过不同后缀的普通音频副本，清理旧副本
-    if old_file and old_file != rel_path and old_file.startswith("/iMusic/"):
+    # 若之前关联过不同路径/后缀的普通音频副本，清理旧副本
+    if old_file and old_file != rel_path and (
+        old_file.startswith("/LocalMatched/") or old_file.startswith("/iMusic/")
+    ):
         old_dst = BASE_DIR / old_file.lstrip("/")
         if old_dst.exists() and old_dst.suffix.lower() in SUPPORTED_EXTS:
             old_dst.unlink()
@@ -276,7 +277,7 @@ def cmd_unmatch(args) -> None:
     con.commit()
     con.close()
 
-    if old_file.startswith("/iMusic/"):
+    if old_file.startswith("/LocalMatched/") or old_file.startswith("/iMusic/"):
         target_file = BASE_DIR / old_file.lstrip("/")
         if target_file.exists() and target_file.suffix.lower() in SUPPORTED_EXTS:
             target_file.unlink()

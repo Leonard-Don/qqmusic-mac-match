@@ -26,7 +26,7 @@ macOS 版 QQ 音乐将歌曲元数据和本地文件路径存储在沙盒内的 
 ~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/qqmusic.sqlite
 ```
 
-客户端判断歌单中的歌曲是否可播、以及加载播放路径时，会优先检查 `SONGS` 表的 `file` 字段对应的本地文件是否存在。由于 macOS 沙盒限制，直接填沙盒外的路径在重启后会失去访问权限；本工具将你指定的本地音频复制到 QQ 音乐沙盒内的 `iMusic/<id低字节十六进制>/<id>-13.<ext>`，并更新 `SONGS` 表的 `file` 与 `filesize` 字段，从而稳定生效。
+客户端判断歌单中的歌曲是否可播、以及加载播放路径时，会优先检查 `SONGS` 表的 `file` 字段对应的本地文件是否存在。由于 macOS 沙盒限制，直接填沙盒外的路径在重启后会失去访问权限；本工具将你指定的本地音频复制到 QQ 音乐沙盒内的独立目录 `LocalMatched/<id>-13.<ext>`（脱离客户端自动管理的 `iMusic/` 缓存目录，避免更新或缓存清理误删），并更新 `SONGS` 表的 `file` 与 `filesize` 字段，从而稳定生效。
 
 ---
 
